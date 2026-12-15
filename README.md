@@ -70,16 +70,17 @@ make install-local
 mon connects to the local `bro` MCP server (`http://127.0.0.1:3500/mcp`),
 locates an open Monarch tab (`https://app.monarch.com/`), and executes GraphQL
 queries and mutations inside that page using the browser's existing credentials
-and CSRF tokens. Each GraphQL request is a single awaited bro `javascript_tool`
-call, so there is no result polling. Existing tabs (including explicitly selected tabs) are never
-closed. If no Monarch tab exists, mon opens a background tab, waits until it has
+and CSRF tokens. mon attaches the tab with bro's `browser.attach`, and each
+GraphQL request is a single awaited `browser.act` evaluate step, so there is no
+result polling. Requires bro 2.4 or newer. Existing tabs (including explicitly
+selected tabs) are only released, never closed. If no Monarch tab exists, mon opens a background tab, waits until it has
 loaded a Monarch page, and closes it when the command finishes, including on errors. Cleanup failures are reported on
 stderr without changing the operation's outcome; do not retry a successful
 mutation just because tab cleanup failed.
 
 No API tokens or credentials are saved to `~/.mon`. To use mon:
 
-1. Have `bro` running (`bro doctor` or `bro serve`).
+1. Have `bro` 2.4 or newer running (`bro doctor` or `bro serve`).
 2. Log in to `https://app.monarch.com/` in your browser (Chrome or Helium) with the bro extension connected.
 3. Run `mon` commands directly from your terminal.
 

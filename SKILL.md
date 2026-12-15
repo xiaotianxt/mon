@@ -1,7 +1,7 @@
 ---
 name: mon
 description: "Use when an agent needs to access Monarch Money through the local mon CLI: inspect accounts, list categories, search transactions, update one exact transaction category, or run GraphQL operations via the user's active browser session while keeping tokens and cookies private."
-compatibility: "Requires mon 0.4.0 or newer, a running bro server on 127.0.0.1:3500, and an active Monarch tab in Chromium/Helium."
+compatibility: "Requires mon 0.4.0 or newer, a running bro 2.4+ server on 127.0.0.1:3500, and an active Monarch tab in Chromium/Helium."
 ---
 
 # mon

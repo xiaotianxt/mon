@@ -43,8 +43,12 @@ This model provides:
 - **Natural MFA / CAPTCHA bypass**: the user logs in once in the browser; the CLI reuses that live session.
 - **HttpOnly cookie reuse**: browser security boundaries remain respected.
 
-Each GraphQL request is one bro `javascript_tool` call with `awaitPromise`, so a
-query costs a single MCP round trip. The in-page fetch aborts after 25 seconds,
+mon makes the tab a bro target (`browser.attach` for an existing tab,
+`browser.open` otherwise) and releases it with `browser.close` when the command
+ends; bro closes only tabs that mon opened. Each GraphQL request is one
+`browser.act` evaluate step, so a query costs a single MCP round trip. The page
+returns the response body as raw text inside a JSON string, because bro decodes
+object results into floats; mon parses the body itself to keep numbers exact. The in-page fetch aborts after 25 seconds,
 before bro's 30-second tool-call timeout, so slow requests fail with context.
 A tab that mon opens is polled until it has loaded a Monarch document before
 any request runs, and is closed when the command finishes.

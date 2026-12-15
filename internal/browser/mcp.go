@@ -63,20 +63,40 @@ func connectMCP(endpoint, settingsFile, clientVersion string) (*mcp, error) {
 
 // callToolText returns the first text content item of a successful tool call.
 func (m *mcp) callToolText(name string, arguments map[string]any) (string, error) {
+	text, _, err := m.callTool(name, arguments)
+	return text, err
+}
+
+// callToolStructured returns the structuredContent of a successful tool call;
+// bro's browser.* tools put their machine-readable result there.
+func (m *mcp) callToolStructured(name string, arguments map[string]any) (any, error) {
+	_, structured, err := m.callTool(name, arguments)
+	if err != nil {
+		return nil, err
+	}
+	if structured == nil {
+		return nil, fmt.Errorf("bro %s response missing structuredContent", name)
+	}
+	return structured, nil
+}
+
+// callTool returns the first text content item and the structuredContent (nil
+// when absent) of a successful tool call. A failed call reports its text.
+func (m *mcp) callTool(name string, arguments map[string]any) (text string, structured any, err error) {
 	_, body, err := m.rpc("tools/call", map[string]any{"name": name, "arguments": arguments})
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	if rpcErr, ok := jsonx.Lookup(body, "error"); ok {
-		return "", fmt.Errorf("bro %s returned RPC error: %s", name, jsonx.Compact(rpcErr))
+		return "", nil, fmt.Errorf("bro %s returned RPC error: %s", name, jsonx.Compact(rpcErr))
 	}
 	result, ok := jsonx.Lookup(body, "result")
 	if !ok {
-		return "", errors.New("bro response missing result")
+		return "", nil, errors.New("bro response missing result")
 	}
 
-	text, found := "", false
+	found := false
 	items, _ := jsonx.Get(result, "content").([]any)
 	for _, item := range items {
 		if kind, _ := jsonx.String(jsonx.Get(item, "type")); kind != "text" {
@@ -87,13 +107,14 @@ func (m *mcp) callToolText(name string, arguments map[string]any) (string, error
 		}
 	}
 	if !found {
-		return "", errors.New("bro response missing text content")
+		return "", nil, errors.New("bro response missing text content")
 	}
 
 	if isError, _ := jsonx.Bool(jsonx.Get(result, "isError")); isError {
-		return "", fmt.Errorf("bro %s failed: %s", name, text)
+		return "", nil, fmt.Errorf("bro %s failed: %s", name, text)
 	}
-	return text, nil
+	structured, _ = jsonx.Lookup(result, "structuredContent")
+	return text, structured, nil
 }
 
 func (m *mcp) rpc(method string, params map[string]any) (sessionID string, body any, err error) {
